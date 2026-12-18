@@ -4,6 +4,7 @@ import GeoInterface as GI
 using Test
 import ArchGDAL
 import LibGEOS
+import Extents
 
 @testset "WellKnownGeometry.jl" begin
 
@@ -286,11 +287,27 @@ import LibGEOS
         GI.asbinary(GI.Polygon([GI.LinearRing([(50, 60), (50, 61), (51, 61), (51, 60), (50, 60)])]))
     end
 
+    @testset "Subtypes of LineString and Polygon" begin
+        # Written as their general type
+        line = GI.Line([(1.0, 2.0), (3.0, 4.0)])
+        @test GI.astext(line).val == "LINESTRING (1.0 2.0,3.0 4.0)"
+        @test GI.asbinary(line).val == GI.asbinary(GI.LineString([(1.0, 2.0), (3.0, 4.0)])).val
+        triangle = ArchGDAL.fromWKT("TRIANGLE ((0 0,1 0,0 1,0 0))")
+        @test GI.geomtrait(triangle) == GI.TriangleTrait()
+        @test GFT.val(WKG.getwkt(triangle)) == "POLYGON ((0.0 0.0,1.0 0.0,0.0 1.0,0.0 0.0))"
+        @test GI.geomtrait(WKG.getwkb(triangle)) == GI.PolygonTrait()
+        ext = Extents.Extent(X=(1.0, 3.0), Y=(2.0, 5.0))
+        @test GI.geomtrait(ext) == GI.RectangleTrait()
+        @test GI.astext(ext).val == "POLYGON ((1.0 2.0,3.0 2.0,3.0 5.0,1.0 5.0,1.0 2.0))"
+        @test GI.asbinary(ext).val == GI.asbinary(GI.Polygon([GI.getexterior(ext)])).val
+    end
+
     @testset "LinearRing #36" begin
         rings = GI.astext(GI.LinearRing([(50, 60), (50, 61), (51, 61), (51, 60), (50, 60)]))
         @test GI.geomtrait(rings) == GI.LinearRingTrait()
         ringb = GI.asbinary(GI.LinearRing([(50, 60), (50, 61), (51, 61), (51, 60), (50, 60)]))
         @test GI.geomtrait(ringb) == GI.LineStringTrait()
+        @test GI.coordinates(rings) == GI.coordinates(ringb)
     end
 
     @testset "Wrapping" begin

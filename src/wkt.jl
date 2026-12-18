@@ -32,6 +32,9 @@ const geowkt = Dict{DataType,String}(
 )
 const wktgeo = Dict{String,DataType}(zip(values(geowkt), keys(geowkt)))
 geometry_string(T) = geowkt[typeof(T)]
+# Subtypes, such as Line, Triangle or Rectangle (e.g. an `Extents.Extent`), are written as their general type
+geometry_string(T::GI.AbstractLineStringTrait) = get(geowkt, typeof(T), "LINESTRING")
+geometry_string(T::GI.AbstractPolygonTrait) = get(geowkt, typeof(T), "POLYGON")
 function geometry_suffix(type, geom)
     n = GI.ncoord(type, geom)
     if n == 3
@@ -234,7 +237,7 @@ function wktchild(::GI.GeometryCollectionTrait, geom::WKTtype, range)
 end
 
 wktsubtype(::GI.PointTrait) = nothing
-wktsubtype(::GI.LineStringTrait) = GI.PointTrait()
+wktsubtype(::GI.AbstractLineStringTrait) = GI.PointTrait()
 wktsubtype(::GI.PolygonTrait) = GI.LineStringTrait()
 wktsubtype(::GI.MultiPointTrait) = GI.PointTrait()
 wktsubtype(::GI.MultiLineStringTrait) = GI.LineStringTrait()
