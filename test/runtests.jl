@@ -350,15 +350,13 @@ import Extents
         ring(n) = GI.LinearRing([(Float64(i), Float64(i)) for i in 1:n])
         mpoly(k) = GI.MultiPolygon([GI.Polygon([ring(100_000 ÷ k)]) for _ in 1:k])  # 100k vertices total
 
-        mp = mpoly(1)
-        WKG.getwkb(mp)  # warmup
-        GC.gc()  # on Julia 1.13 the bytes counted for large allocations depend on the heap state
-        a = @allocated WKG.getwkb(mp)
-        for k in (1, 25, 50, 100)
-            mp = mpoly(k)
-            GC.gc()
-            b = @allocated WKG.getwkb(mp)
-            @test a == b
+        # Count allocations, as the number of bytes varies for the same call since Julia 1.13
+        nallocs(geom) = (GC.gc(true); @allocations WKG.getwkb(geom))
+        nallocs(mpoly(1))  # warmup
+        a = nallocs(mpoly(1))
+        @test a < 50  # only to grow the output, not per point
+        for k in (25, 50, 100)
+            @test nallocs(mpoly(k)) == a
         end
 
         mp = mpoly(100)
