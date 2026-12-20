@@ -351,7 +351,7 @@ import Extents
         mpoly(k) = GI.MultiPolygon([GI.Polygon([ring(100_000 ÷ k)]) for _ in 1:k])  # 100k vertices total
 
         # Count allocations, as the number of bytes varies for the same call since Julia 1.13
-        nallocs(geom) = (GC.gc(); @allocations WKG.getwkb(geom))
+        nallocs(geom) = (GC.gc(true); @allocations WKG.getwkb(geom))
         nallocs(mpoly(1))  # warmup
         a = nallocs(mpoly(1))
         @test a < 50  # only to grow the output, not per point
